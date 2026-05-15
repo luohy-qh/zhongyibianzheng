@@ -1,0 +1,9 @@
+{
+  "name": "中医经方辨证系统",
+  "version": "1.0.0",
+  "description": "基于倪海厦伤寒论和金匮要略的中医经方辨证开方系统",
+  "main": "index.html",
+  "scripts": {
+    "start": "index.html"
+  }
+}

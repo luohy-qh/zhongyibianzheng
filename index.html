@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中医经方辨证开方系统 - 倪海厦经方传承</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 标题区域 -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <div class="logo-icon">
+                        <svg viewBox="0 0 100 100" width="50" height="50">
+                            <circle cx="50" cy="50" r="45" fill="none" stroke="#8B4513" stroke-width="3"/>
+                            <path d="M50 15 L50 85 M15 50 L85 50" stroke="#8B4513" stroke-width="2"/>
+                            <circle cx="50" cy="50" r="30" fill="none" stroke="#DAA520" stroke-width="2"/>
+                            <text x="50" y="58" text-anchor="middle" font-size="24" fill="#8B4513">医</text>
+                        </svg>
+                    </div>
+                    <div class="title-text">
+                        <h1>中医经方辨证开方系统</h1>
+                        <p class="subtitle">基于倪海厦《伤寒论》《金匮要略》六经辨证体系</p>
+                    </div>
+                </div>
+                <div class="header-info">
+                    <span class="version">v1.0</span>
+                    <span class="timestamp">经方传承</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主内容区域 -->
+        <main class="main-content">
+            <!-- 左侧：症状输入区 -->
+            <section class="symptom-input-section">
+                <div class="section-card">
+                    <div class="card-header">
+                        <h2><span class="icon">📋</span>症状输入</h2>
+                        <button class="btn-reset" onclick="resetDiagnosis()">重新诊断</button>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>主要症状（用逗号分隔）</label>
+                        <textarea id="mainSymptoms" placeholder="例如：发热、恶寒、有汗、头痛、脉浮缓..." rows="3"></textarea>
+                    </div>
+
+                    <div class="quick-symptoms">
+                        <h3>常用症状（点击添加）</h3>
+                        <div class="symptom-tags">
+                            <button class="symptom-tag" onclick="addSymptom('发热')">发热</button>
+                            <button class="symptom-tag" onclick="addSymptom('恶寒')">恶寒</button>
+                            <button class="symptom-tag" onclick="addSymptom('恶风')">恶风</button>
+                            <button class="symptom-tag" onclick="addSymptom('有汗')">有汗</button>
+                            <button class="symptom-tag" onclick="addSymptom('无汗')">无汗</button>
+                            <button class="symptom-tag" onclick="addSymptom('头痛')">头痛</button>
+                            <button class="symptom-tag" onclick="addSymptom('项强')">项强</button>
+                            <button class="symptom-tag" onclick="addSymptom('身痛')">身痛</button>
+                            <button class="symptom-tag" onclick="addSymptom('咳嗽')">咳嗽</button>
+                            <button class="symptom-tag" onclick="addSymptom('气喘')">气喘</button>
+                            <button class="symptom-tag" onclick="addSymptom('呕吐')">呕吐</button>
+                            <button class="symptom-tag" onclick="addSymptom('腹泻')">腹泻</button>
+                            <button class="symptom-tag" onclick="addSymptom('便秘')">便秘</button>
+                            <button class="symptom-tag" onclick="addSymptom('口渴')">口渴</button>
+                            <button class="symptom-tag" onclick="addSymptom('口苦')">口苦</button>
+                            <button class="symptom-tag" onclick="addSymptom('往来寒热')">往来寒热</button>
+                            <button class="symptom-tag" onclick="addSymptom('胸胁苦满')">胸胁苦满</button>
+                            <button class="symptom-tag" onclick="addSymptom('心烦')">心烦</button>
+                            <button class="symptom-tag" onclick="addSymptom('但欲寐')">但欲寐</button>
+                            <button class="symptom-tag" onclick="addSymptom('手足冷')">手足冷</button>
+                            <button class="symptom-tag" onclick="addSymptom('烦躁')">烦躁</button>
+                            <button class="symptom-tag" onclick="addSymptom('眩晕')">眩晕</button>
+                        </div>
+                    </div>
+
+                    <button class="btn-diagnose" onclick="startDiagnosis()">
+                        <span class="btn-icon">🔍</span>
+                        开始辨证
+                    </button>
+                </div>
+
+                <!-- 辨证进度 -->
+                <div class="progress-section" id="progressSection" style="display: none;">
+                    <div class="progress-header">
+                        <h3>辨证进度</h3>
+                    </div>
+                    <div class="progress-steps">
+                        <div class="progress-step" id="step1">
+                            <div class="step-number">1</div>
+                            <div class="step-info">
+                                <span class="step-title">初步辨证</span>
+                                <span class="step-desc">判断六经</span>
+                            </div>
+                            <div class="step-status">待确认</div>
+                        </div>
+                        <div class="progress-step" id="step2">
+                            <div class="step-number">2</div>
+                            <div class="step-info">
+                                <span class="step-title">确认证型</span>
+                                <span class="step-desc">表里寒热</span>
+                            </div>
+                            <div class="step-status">待确认</div>
+                        </div>
+                        <div class="progress-step" id="step3">
+                            <div class="step-number">3</div>
+                            <div class="step-info">
+                                <span class="step-title">确定方剂</span>
+                                <span class="step-desc">选方用药</span>
+                            </div>
+                            <div class="step-status">待确认</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 中间：辨证结果区 -->
+            <section class="diagnosis-section">
+                <div class="section-card">
+                    <div class="card-header">
+                        <h2><span class="icon">⚖️</span>辨证结果</h2>
+                    </div>
+
+                    <!-- 六经概览 -->
+                    <div class="six-channels-overview" id="sixChannelsOverview">
+                        <h3>六经辨证体系</h3>
+                        <div class="channels-grid">
+                            <div class="channel-card" data-channel="taiyang" onclick="selectChannel('taiyang')">
+                                <div class="channel-icon">☀️</div>
+                                <div class="channel-name">太阳病</div>
+                                <div class="channel-desc">病在表</div>
+                                <div class="channel-match" id="taiyangMatch"></div>
+                            </div>
+                            <div class="channel-card" data-channel="yangming" onclick="selectChannel('yangming')">
+                                <div class="channel-icon">🔥</div>
+                                <div class="channel-name">阳明病</div>
+                                <div class="channel-desc">里热证</div>
+                                <div class="channel-match" id="yangmingMatch"></div>
+                            </div>
+                            <div class="channel-card" data-channel="shaoyang" onclick="selectChannel('shaoyang')">
+                                <div class="channel-icon">🔄</div>
+                                <div class="channel-name">少阳病</div>
+                                <div class="channel-desc">半表半里</div>
+                                <div class="channel-match" id="shaoyangMatch"></div>
+                            </div>
+                            <div class="channel-card" data-channel="taiyin" onclick="selectChannel('taiyin')">
+                                <div class="channel-icon">🌙</div>
+                                <div class="channel-name">太阴病</div>
+                                <div class="channel-desc">里寒证</div>
+                                <div class="channel-match" id="taiyinMatch"></div>
+                            </div>
+                            <div class="channel-card" data-channel="shaoyin" onclick="selectChannel('shaoyin')">
+                                <div class="channel-icon">❄️</div>
+                                <div class="channel-name">少阴病</div>
+                                <div class="channel-desc">心肾阳虚</div>
+                                <div class="channel-match" id="shaoyinMatch"></div>
+                            </div>
+                            <div class="channel-card" data-channel="jueyin" onclick="selectChannel('jueyin')">
+                                <div class="channel-icon">⚡</div>
+                                <div class="channel-name">厥阴病</div>
+                                <div class="channel-desc">寒热错杂</div>
+                                <div class="channel-match" id="jueyinMatch"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 详细辨证结果 -->
+                    <div class="diagnosis-detail" id="diagnosisDetail" style="display: none;">
+                        <div class="selected-channel-info">
+                            <h3 id="selectedChannelTitle">已选：太阳病</h3>
+                        </div>
+
+                        <div class="patterns-list" id="patternsList">
+                            <!-- 动态填充 -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右侧：方剂详情区 -->
+            <section class="formula-section">
+                <div class="section-card">
+                    <div class="card-header">
+                        <h2><span class="icon">💊</span>方剂详情</h2>
+                    </div>
+
+                    <div class="formula-placeholder" id="formulaPlaceholder">
+                        <div class="placeholder-icon">📜</div>
+                        <p>请先进行辨证，选择合适的方剂</p>
+                    </div>
+
+                    <div class="formula-detail" id="formulaDetail" style="display: none;">
+                        <!-- 方剂名称 -->
+                        <div class="formula-name-section">
+                            <h3 id="formulaName">桂枝汤</h3>
+                            <div class="formula-tags">
+                                <span class="tag" id="formulaPattern">太阳中风</span>
+                                <span class="tag primary" id="formulaChannel">太阳病</span>
+                            </div>
+                        </div>
+
+                        <!-- 组成 -->
+                        <div class="formula-composition">
+                            <h4>组成</h4>
+                            <div class="composition-content" id="formulaComposition">
+                                桂枝9g 白芍9g 炙甘草6g 生姜9g 大枣12枚
+                            </div>
+                        </div>
+
+                        <!-- 功效 -->
+                        <div class="formula-effects">
+                            <h4>功效</h4>
+                            <div class="effects-content" id="formulaEffects">
+                                调和阴阳，解肌发表
+                            </div>
+                        </div>
+
+                        <!-- 主治 -->
+                        <div class="formula-indications">
+                            <h4>主治</h4>
+                            <div class="indications-content" id="formulaIndications">
+                                <!-- 动态填充 -->
+                            </div>
+                        </div>
+
+                        <!-- 辨证问诊 -->
+                        <div class="formula-questions" id="formulaQuestionsSection">
+                            <h4>进一步确认（需询问以下症状）</h4>
+                            <div class="questions-list" id="formulaQuestions">
+                                <!-- 动态填充 -->
+                            </div>
+                        </div>
+
+                        <!-- 注意事项 -->
+                        <div class="formula-notes">
+                            <h4>倪师叮嘱</h4>
+                            <div class="notes-content" id="formulaNotes">
+                                喝完喝稀粥助药力，微汗为宜
+                            </div>
+                        </div>
+
+                        <!-- 最终确认按钮 -->
+                        <div class="formula-confirm">
+                            <button class="btn-confirm-formula" onclick="confirmFormula()">
+                                <span class="btn-icon">✅</span>
+                                确认此方
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 底部：诊断结果展示 -->
+        <footer class="app-footer">
+            <div class="final-diagnosis" id="finalDiagnosis" style="display: none;">
+                <div class="final-diagnosis-content">
+                    <h2>诊断结论</h2>
+                    <div class="diagnosis-summary" id="diagnosisSummary">
+                        <!-- 动态填充 -->
+                    </div>
+                    <button class="btn-new-diagnosis" onclick="resetDiagnosis()">开始新诊断</button>
+                </div>
+            </div>
+            <div class="footer-info">
+                <p>本系统依据倪海厦伤寒论、金匮要略讲解内容整理 | 仅供学习参考</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- 问诊弹窗 -->
+    <div class="modal" id="questionModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">确认症状</h3>
+                <button class="modal-close" onclick="closeModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <p id="modalQuestion">您是否有以下症状？</p>
+                <div class="modal-options" id="modalOptions">
+                    <!-- 动态填充 -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-modal-cancel" onclick="closeModal()">取消</button>
+                <button class="btn-modal-confirm" onclick="confirmAnswer()">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="knowledge-base.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
