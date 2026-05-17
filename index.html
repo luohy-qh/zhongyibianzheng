@@ -48,7 +48,12 @@
                     </div>
 
                     <div class="quick-symptoms">
-                        <h3>常用症状（点击添加）</h3>
+                        <div class="quick-symptoms-header">
+                            <h3>常用症状（点击添加）</h3>
+                            <button class="btn-show-all-symptoms" onclick="showAllSymptomsModal()">
+                                <span>📋</span> 选择全部症状
+                            </button>
+                        </div>
                         <div class="symptom-tags">
                             <button class="symptom-tag" onclick="addSymptom('发热')">发热</button>
                             <button class="symptom-tag" onclick="addSymptom('恶寒')">恶寒</button>
@@ -267,6 +272,30 @@
                 <p>本系统依据倪海厦伤寒论、金匮要略讲解内容整理 | 仅供学习参考</p>
             </div>
         </footer>
+    </div>
+
+    <!-- 症状选择弹窗 -->
+    <div class="modal" id="symptomsModal" style="display: none;">
+        <div class="modal-content symptoms-modal-content">
+            <div class="modal-header">
+                <h3>📋 完整症状列表</h3>
+                <button class="modal-close" onclick="closeSymptomsModal()">×</button>
+            </div>
+            <div class="modal-body symptoms-modal-body">
+                <div class="symptoms-category-list" id="symptomsCategoryList">
+                    <!-- 动态填充 -->
+                </div>
+            </div>
+            <div class="modal-footer symptoms-modal-footer">
+                <div class="selected-symptoms-info">
+                    已选症状：<span id="selectedSymptomCount">0</span> 项
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-modal-clear" onclick="clearSelectedSymptoms()">清空选择</button>
+                    <button class="btn-modal-confirm" onclick="confirmSelectedSymptoms()">确认添加</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- 问诊弹窗 -->

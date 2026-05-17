@@ -22,8 +22,77 @@ const DOMCache = {};
 
 // 初始化
 document.addEventListener('DOMContentLoaded', function() {
+    // 先从药方中提取所有症状并构建症状分类
+    buildSymptomCategoriesFromFormulas();
+    
     initializeApp();
 });
+
+// 从所有药方中提取症状并构建分类系统
+function buildSymptomCategoriesFromFormulas() {
+    // 收集所有药方的症状，并按症状性质和身体部位分类
+    const allSymptoms = {
+        '发热恶寒类': new Set(),
+        '头颈症状': new Set(),
+        '胸胁症状': new Set(),
+        '心腹症状': new Set(),
+        '四肢症状': new Set(),
+        '二便症状': new Set(),
+        '精神症状': new Set(),
+        '舌脉症状': new Set()
+    };
+    
+    // 定义症状关键词分类规则
+    const categoryKeywords = {
+        '发热恶寒类': ['发热', '恶寒', '恶风', '有汗', '无汗', '潮热', '蒸蒸', '往来寒热', '发热恶寒', '微热', '大汗', '汗出', '但头汗出', '手足汗出', '自汗', '盗汗', '大汗出', '时时汗出'],
+        '头颈症状': ['头痛', '头晕', '项背', '项强', '颈项', '目眩', '头重', '头摇', '眉棱', '巅顶', '头项', '面赤', '面色', '口苦', '口干', '咽干', '咽痛', '口燥', '口中', '目赤', '鼻鸣', '鼻煽', '耳鸣', '耳聋', '齿痛', '咽痒'],
+        '胸胁症状': ['胸闷', '胸痛', '胸满', '胸胁', '胁下', '胁痛', '心悸', '怔忡', '心慌', '心痛', '心烦', '心懊憹', '气上冲', '气喘', '咳嗽', '咳逆', '咳唾', '痰', '喘', '短气', '喉中', '喘息'],
+        '心腹症状': ['心下', '胃中', '腹满', '腹痛', '腹胀', '腹中', '腹大', '呕', '吐', '干呕', '呕吐', '噫气', '食', '能食', '不能食', '饥', '食欲', '恶心', '呃逆', '消化'],
+        '四肢症状': ['身痛', '身重', '身肿', '身黄', '骨节', '腰痛', '四肢', '手足', '腿软', '膝胫', '痿软', '瘫痪', '身尽重', '不可转侧', '身体', '肌肤', '振振', '四肢拘急', '四肢疼痛'],
+        '二便症状': ['小便', '大便', '便秘', '下利', '下利清谷', '不大便', '小便不利', '小便数', '小便难', '水样便', '脓血', '热利', '寒利', '遗尿', '失禁', '里急后重'],
+        '精神症状': ['烦躁', '谵语', '但欲寐', '嗜睡', '失眠', '不得眠', '不得卧', '惊悸', '恐惧', '健忘', '恍惚', '神志', '郑声', '独语', '其人如狂', '其人发狂', '昏厥', '躁烦', '烦惊'],
+        '舌脉症状': ['脉浮', '脉沉', '脉紧', '脉数', '脉迟', '脉滑', '脉涩', '脉弦', '脉细', '脉弱', '脉微', '脉洪', '脉实', '脉虚', '脉缓', '脉弦', '舌尖', '舌苔', '舌质', '舌红', '舌淡']
+    };
+    
+    // 遍历所有六经药方
+    Object.entries(KnowledgeBase.sixChannels).forEach(([channelKey, channel]) => {
+        if (channel.formulas) {
+            Object.values(channel.formulas).forEach(formula => {
+                if (formula.symptoms) {
+                    formula.symptoms.forEach(symptom => {
+                        // 根据关键词分类
+                        let categorized = false;
+                        for (const [category, keywords] of Object.entries(categoryKeywords)) {
+                            if (keywords.some(keyword => symptom.includes(keyword) || keyword.includes(symptom))) {
+                                allSymptoms[category].add(symptom);
+                                categorized = true;
+                                break;
+                            }
+                        }
+                        // 未分类的归入其他
+                        if (!categorized) {
+                            allSymptoms['精神症状'].add(symptom);
+                        }
+                    });
+                }
+            });
+        }
+    });
+    
+    // 构建KnowledgeBase.symptomCategories
+    KnowledgeBase.symptomCategories = Object.entries(allSymptoms)
+        .filter(([category, symptomsSet]) => symptomsSet.size > 0)
+        .map(([category, symptomsSet]) => ({
+            category,
+            items: Array.from(symptomsSet)
+        }));
+    
+    console.log('症状分类系统已从药方中动态构建');
+    console.log('共', KnowledgeBase.symptomCategories.length, '个分类');
+    KnowledgeBase.symptomCategories.forEach(cat => {
+        console.log(cat.category + ': ' + cat.items.length + ' 个症状');
+    });
+}
 
 function initializeApp() {
     // 初始化六经匹配显示
@@ -243,7 +312,7 @@ function showDiagnosisDetail(channelId, channel) {
     // 更新标题
     const titleElement = document.getElementById('selectedChannelTitle');
     if (titleElement) {
-        titleElement.textContent = `已选：${channel.name} - ${channel.description}`;
+        titleElement.textContent = `${channel.name} - ${channel.description}`;
     }
     
     // 显示证型列表
@@ -252,56 +321,99 @@ function showDiagnosisDetail(channelId, channel) {
     
     patternsList.innerHTML = '';
     
-    // 获取该经的所有方剂
-    const formulas = channel.formulas;
+    // 获取所有六经的所有方剂
+    const allFormulas = [];
     const symptoms = DiagnosisState.selectedSymptoms;
     
-    // 计算每个方剂的匹配度
-    const formulaMatches = [];
+    console.log('开始辨证，用户输入症状:', symptoms);
     
-    Object.keys(formulas).forEach(formulaKey => {
-        const formula = formulas[formulaKey];
-        let matchCount = 0;
-        
-        formula.symptoms.forEach(symptom => {
-            symptoms.forEach(inputSymptom => {
-                if (inputSymptom.includes(symptom) || symptom.includes(inputSymptom)) {
-                    matchCount++;
+    // 遍历所有六经收集方剂
+    Object.keys(KnowledgeBase.sixChannels).forEach(chId => {
+        const ch = KnowledgeBase.sixChannels[chId];
+        if (ch.formulas) {
+            Object.keys(ch.formulas).forEach(formulaKey => {
+                const formula = ch.formulas[formulaKey];
+                let matchCount = 0;
+                let matchedSymptoms = new Set();
+                
+                // 计算与用户输入症状的匹配
+                // 遍历用户输入的每个症状
+                symptoms.forEach(inputSymptom => {
+                    // 检查是否与药方的任何症状匹配
+                    formula.symptoms.forEach(formulaSymptom => {
+                        if (inputSymptom.includes(formulaSymptom) || formulaSymptom.includes(inputSymptom)) {
+                            if (!matchedSymptoms.has(formulaSymptom)) {
+                                matchCount++;
+                                matchedSymptoms.add(formulaSymptom);
+                            }
+                        }
+                    });
+                });
+                
+                console.log(`方剂: ${formula.name}, 匹配数: ${matchCount}, 匹配症状:`, Array.from(matchedSymptoms));
+                
+                // 只添加有匹配的方剂
+                if (matchCount > 0) {
+                    allFormulas.push({
+                        key: formulaKey,
+                        formula: formula,
+                        channelId: chId,
+                        channelName: ch.name,
+                        matchCount: matchCount,
+                        matchedSymptoms: Array.from(matchedSymptoms)
+                    });
                 }
             });
-        });
-        
-        formulaMatches.push({
-            key: formulaKey,
-            formula: formula,
-            matchCount: matchCount
-        });
+        }
     });
     
-    // 按匹配度排序
-    formulaMatches.sort((a, b) => b.matchCount - a.matchCount);
+    console.log('所有匹配的方剂（排序前）:', allFormulas.map(f => `${f.formula.name}: ${f.matchCount}`));
+    
+    // 按匹配度排序（从高到低）
+    allFormulas.sort((a, b) => {
+        // 首先按匹配数量降序
+        if (b.matchCount !== a.matchCount) {
+            return b.matchCount - a.matchCount;
+        }
+        // 如果匹配数量相同，按匹配百分比降序
+        const aPercent = (a.matchCount / a.formula.symptoms.length) * 100;
+        const bPercent = (b.matchCount / b.formula.symptoms.length) * 100;
+        return bPercent - aPercent;
+    });
+    
+    console.log('排序后的方剂:', allFormulas.map(f => `${f.formula.name}: ${f.matchCount}`));
     
     // 渲染证型
-    formulaMatches.forEach((item, index) => {
+    allFormulas.forEach((item, index) => {
         const patternDiv = document.createElement('div');
         patternDiv.className = 'pattern-item';
         patternDiv.setAttribute('data-formula-key', item.key);
+        patternDiv.setAttribute('data-channel', item.channelId);
         
-        // 计算匹配百分比
+        // 计算匹配百分比（基于方剂总症状数）
         const matchPercent = Math.min(100, Math.round((item.matchCount / item.formula.symptoms.length) * 100));
+        
+        // 标记匹配的项
+        const matchedTags = item.matchedSymptoms.map(s => `<span class="tag matched">${s}</span>`).join('');
+        const otherTags = item.formula.symptoms
+            .filter(s => !item.matchedSymptoms.includes(s))
+            .map(s => `<span class="tag">${s}</span>`)
+            .join('');
         
         patternDiv.innerHTML = `
             <div class="pattern-header">
-                <span class="pattern-name">${item.formula.name} - ${item.formula.pattern}</span>
-                <span class="pattern-match-score">匹配度 ${matchPercent}%</span>
+                <span class="pattern-name">${item.formula.name}</span>
+                <span class="pattern-channel-badge">${item.channelName}</span>
+                <span class="pattern-match-score">匹配 ${item.matchCount} 项 (${matchPercent}%)</span>
             </div>
+            <div class="pattern-description">${item.formula.pattern}</div>
             <div class="pattern-symptoms">
-                ${item.formula.symptoms.map(s => `<span class="tag">${s}</span>`).join('')}
+                ${matchedTags}${otherTags}
             </div>
             <div class="pattern-formula">点击查看详情 →</div>
         `;
         
-        patternDiv.onclick = () => selectPattern(item.key, item.formula, channelId);
+        patternDiv.onclick = () => selectPattern(item.key, item.formula, item.channelId);
         
         patternsList.appendChild(patternDiv);
     });
@@ -609,4 +721,159 @@ function resetDiagnosis() {
 // 导出状态（用于调试）
 function getDiagnosisState() {
     return DiagnosisState;
+}
+
+// 完整症状选择功能
+let selectedSymptomsList = [];
+
+// 显示完整症状列表模态框
+function showAllSymptomsModal() {
+    const modal = document.getElementById('symptomsModal');
+    const categoryList = document.getElementById('symptomsCategoryList');
+
+    if (!modal || !categoryList) return;
+
+    // 获取当前输入的症状
+    const currentInput = document.getElementById('mainSymptoms').value;
+    selectedSymptomsList = currentInput ? currentInput.split(/[,，、]/).map(s => s.trim()).filter(s => s.length > 0) : [];
+
+    // 渲染症状分类列表
+    renderSymptomsCategoryList();
+
+    // 更新已选数量
+    updateSelectedCount();
+
+    // 显示模态框
+    modal.style.display = 'flex';
+}
+
+// 渲染症状分类列表
+function renderSymptomsCategoryList() {
+    const categoryList = document.getElementById('symptomsCategoryList');
+    if (!categoryList || !KnowledgeBase.symptomCategories) return;
+
+    categoryList.innerHTML = '';
+
+    KnowledgeBase.symptomCategories.forEach((category, categoryIndex) => {
+        const categoryDiv = document.createElement('div');
+        categoryDiv.className = 'symptom-category';
+        categoryDiv.setAttribute('data-category', category.category);
+
+        const categoryHTML = `
+            <div class="symptom-category-header">
+                <span class="symptom-category-title">${category.category}</span>
+                <button class="symptom-category-toggle" onclick="toggleCategorySymptom('${category.category}')">
+                    全选
+                </button>
+            </div>
+            <div class="symptom-items">
+                ${category.items.map((symptom, symptomIndex) => {
+                    const isSelected = selectedSymptomsList.includes(symptom);
+                    return `
+                        <div class="symptom-checkbox-item ${isSelected ? 'selected' : ''}"
+                             data-symptom="${symptom}"
+                             data-category="${category.category}"
+                             onclick="toggleSymptomSelection('${symptom}', this)">
+                            <div class="checkbox"></div>
+                            <span class="symptom-label">${symptom}</span>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        `;
+
+        categoryDiv.innerHTML = categoryHTML;
+        categoryList.appendChild(categoryDiv);
+    });
+}
+
+// 切换单个症状选择状态
+function toggleSymptomSelection(symptom, element) {
+    const index = selectedSymptomsList.indexOf(symptom);
+
+    if (index > -1) {
+        // 取消选择
+        selectedSymptomsList.splice(index, 1);
+        element.classList.remove('selected');
+    } else {
+        // 添加选择
+        selectedSymptomsList.push(symptom);
+        element.classList.add('selected');
+    }
+
+    updateSelectedCount();
+}
+
+// 更新已选症状数量
+function updateSelectedCount() {
+    const countElement = document.getElementById('selectedSymptomCount');
+    if (countElement) {
+        countElement.textContent = selectedSymptomsList.length;
+    }
+}
+
+// 全选/取消全选某分类的症状
+function toggleCategorySymptom(categoryName) {
+    const category = KnowledgeBase.symptomCategories.find(c => c.category === categoryName);
+    if (!category) return;
+
+    // 检查是否该分类症状已全部选中
+    const allSelected = category.items.every(item => selectedSymptomsList.includes(item));
+
+    if (allSelected) {
+        // 取消全选
+        category.items.forEach(item => {
+            const index = selectedSymptomsList.indexOf(item);
+            if (index > -1) {
+                selectedSymptomsList.splice(index, 1);
+            }
+            const element = document.querySelector(`.symptom-checkbox-item[data-symptom="${item}"]`);
+            if (element) {
+                element.classList.remove('selected');
+            }
+        });
+    } else {
+        // 全选
+        category.items.forEach(item => {
+            if (!selectedSymptomsList.includes(item)) {
+                selectedSymptomsList.push(item);
+            }
+            const element = document.querySelector(`.symptom-checkbox-item[data-symptom="${item}"]`);
+            if (element) {
+                element.classList.add('selected');
+            }
+        });
+    }
+
+    updateSelectedCount();
+}
+
+// 清空所有选择
+function clearSelectedSymptoms() {
+    selectedSymptomsList = [];
+
+    // 更新所有元素状态
+    document.querySelectorAll('.symptom-checkbox-item').forEach(element => {
+        element.classList.remove('selected');
+    });
+
+    updateSelectedCount();
+}
+
+// 确认选择的症状
+function confirmSelectedSymptoms() {
+    const input = document.getElementById('mainSymptoms');
+    if (input && selectedSymptomsList.length > 0) {
+        input.value = selectedSymptomsList.join('、');
+    }
+
+    closeSymptomsModal();
+}
+
+// 关闭症状选择模态框
+function closeSymptomsModal() {
+    const modal = document.getElementById('symptomsModal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
 }

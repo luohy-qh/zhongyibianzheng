@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>症状-药方匹配分析</title>
+</head>
+<body>
+    <h1>症状-药方匹配分析</h1>
+    <div id="analysis-result"></div>
+
+    <script src="knowledge-base.js"></script>
+    <script>
+        // 收集所有药方的症状
+        const allFormulaSymptoms = new Set();
+        const symptomToFormulas = {}; // 症状对应药方的映射
+
+        Object.values(KnowledgeBase.sixChannels).forEach(channel => {
+            Object.values(channel.formulas).forEach(formula => {
+                formula.symptoms.forEach(symptom => {
+                    allFormulaSymptoms.add(symptom);
+                    if (!symptomToFormulas[symptom]) {
+                        symptomToFormulas[symptom] = [];
+                    }
+                    symptomToFormulas[symptom].push({
+                        name: formula.name,
+                        channel: channel.name,
+                        pattern: formula.pattern
+                    });
+                });
+            });
+        });
+
+        console.log('所有药方包含的症状:', Array.from(allFormulaSymptoms));
+        console.log('症状到药方的映射:', symptomToFormulas);
+
+        // 对比当前症状分类
+        let html = '<h2>药方数据库中的所有症状 (' + allFormulaSymptoms.size + ' 个)</h2>';
+        html += '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px;">';
+        Array.from(allFormulaSymptoms).sort().forEach(symptom => {
+            const count = symptomToFormulas[symptom].length;
+            html += `<span style="background: #e6f7ff; padding: 4px 8px; border-radius: 4px; border: 1px solid #91d5ff;">${symptom} (${count})</span>`;
+        });
+        html += '</div>';
+
+        html += '<h2>症状分类与药方匹配情况</h2>';
+        
+        if (KnowledgeBase.symptomCategories) {
+            KnowledgeBase.symptomCategories.forEach(category => {
+                let categoryHtml = `<h3>${category.category}</h3><div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px;">`;
+                
+                category.items.forEach(symptom => {
+                    const hasMatch = allFormulaSymptoms.has(symptom);
+                    const bgColor = hasMatch ? '#f6ffed' : '#fff1f0';
+                    const borderColor = hasMatch ? '#b7eb8f' : '#ffadd2';
+                    const formulas = symptomToFormulas[symptom] || [];
+                    
+                    categoryHtml += `<div style="padding: 8px 12px; background: ${bgColor}; border: 1px solid ${borderColor}; border-radius: 4px;">
+                        <span style="font-weight: 600;">${symptom}</span>
+                        ${hasMatch ? `<span style="margin-left: 8px; color: #52c41a;">✓ 匹配 (${formulas.length} 个药方)</span>` : `<span style="margin-left: 8px; color: #f5222d;">✗ 不匹配</span>`}
+                        ${formulas.length > 0 ? `<div style="margin-top: 4px; font-size: 12px; color: #666;">相关药方: ${formulas.slice(0, 5).map(f => f.name).join(', ')}${formulas.length > 5 ? '...' : ''}</div>` : ''}
+                    </div>`;
+                });
+                
+                categoryHtml += '</div>';
+                html += categoryHtml;
+            });
+        }
+
+        document.getElementById('analysis-result').innerHTML = html;
+    </script>
+</body>
+</html>
